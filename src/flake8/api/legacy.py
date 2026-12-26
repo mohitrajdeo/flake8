@@ -161,8 +161,15 @@ class StyleGuide:
         # Application#make_guide but it works pretty well.
         # Stop cringing... I know it's gross.
         self._application.make_guide()
+        option_overrides = (
+            self._file_checker_manager.option_overrides
+            if self._file_checker_manager is not None
+            else None
+        )
         self._application.file_checker_manager = None
-        self._application.make_file_checker_manager([])
+        self._application.make_file_checker_manager(
+            [], option_overrides=option_overrides,
+        )
 
     def input_file(
         self,
@@ -204,13 +211,17 @@ def get_style_guide(**kwargs: Any) -> StyleGuide:
     # options set instead before we make our formatter, notifier, internal
     # style guide and file checker manager.
     options = application.options
+    overrides: dict[str, Any] = {}
     for key, value in kwargs.items():
         try:
             getattr(options, key)
             setattr(options, key, value)
+            overrides[key] = value
         except AttributeError:
             LOG.error('Could not update option "%s"', key)
     application.make_formatter()
     application.make_guide()
-    application.make_file_checker_manager([])
+    application.make_file_checker_manager(
+        [], option_overrides=overrides or None,
+    )
     return StyleGuide(application)
